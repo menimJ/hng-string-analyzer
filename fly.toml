@@ -1,0 +1,43 @@
+# fly.toml generated for string-analyzer-api
+app = "string-analyzer-api"  # <- change to a unique app name
+primary_region = "iad"                 # choose your closest region
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  RUST_LOG = "info"
+  PORT = "8080"
+  # SQLite file stored on the attached volume at /data
+  DATABASE_URL = "sqlite:///data/strings.db?mode=rwc"
+
+[[services]]
+  protocol = "tcp"
+  internal_port = 8080
+  processes = ["app"]
+  auto_start_machines = true
+  auto_stop_machines = true
+  min_machines_running = 1
+
+  # Public HTTP/HTTPS
+  [[services.ports]]
+    handlers = ["http"]
+    port = 80
+
+  [[services.ports]]
+    handlers = ["tls", "http"]
+    port = 443
+
+  # Health check hitting your default "/" endpoint
+  [[services.http_checks]]
+    interval = "10s"
+    timeout = "2s"
+    method = "get"
+    path = "/"
+    protocol = "http"
+    tls_skip_verify = false
+
+# Attach a persistent volume for SQLite
+[[mounts]]
+  source = "dbdata"
+  destination = "/data"
